@@ -203,20 +203,18 @@ test.describe('Wayfinder AI Chrome Extension End-to-End Suite', () => {
     await expect(chatRoot).toBeVisible({ timeout: 5000 });
     await expect(chatRoot.locator('.wayfinder-chat-title')).toHaveText('Wayfinder AI Copilot');
 
-    // Verify quick prompt chips exist
-    const quickChips = chatRoot.locator('.wayfinder-quick-chip');
-    expect(await quickChips.count()).toBeGreaterThan(0);
+    // The panel is a clean transcript view: no top quick chips, no bottom input/send
+    expect(await chatRoot.locator('.wayfinder-quick-chip').count()).toBe(0);
+    expect(await chatRoot.locator('#wayfinder-chat-input').count()).toBe(0);
+    expect(await chatRoot.locator('#wayfinder-chat-send-btn').count()).toBe(0);
 
-    // Enter a question in the chatbox
-    const chatInput = chatRoot.locator('#wayfinder-chat-input');
-    await chatInput.fill('What is this demonstration page?');
-    
-    const sendBtn = chatRoot.locator('#wayfinder-chat-send-btn');
-    await sendBtn.click();
-
-    // Verify user message bubble appeared in the thread
-    const userMsg = chatRoot.locator('.wayfinder-msg-user .wayfinder-msg-bubble');
-    await expect(userMsg.last()).toHaveText('What is this demonstration page?');
+    // Latest chats are shown in a readable, scrollable message list
+    const messages = chatRoot.locator('#wayfinder-chat-messages');
+    await expect(messages).toBeVisible();
+    const fontSize = await messages.locator('.wayfinder-msg-bubble').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+    expect(fontSize).toBeGreaterThanOrEqual(13);
+    const scrollable = await messages.evaluate(el => getComputedStyle(el).overflowY);
+    expect(['auto', 'scroll']).toContain(scrollable);
 
     // Close chatbox using the close button
     const closeBtn = chatRoot.locator('#wayfinder-chat-close');
@@ -435,12 +433,9 @@ test.describe('Wayfinder AI Chrome Extension End-to-End Suite', () => {
     const chatRoot = webPage.locator('#wayfinder-chat-root');
     await expect(chatRoot).toBeVisible({ timeout: 5000 });
 
-    // Verify flight-specific quick prompt chips are rendered
-    const quickChips = chatRoot.locator('.wayfinder-quick-chip');
-    await expect(quickChips.first()).toBeVisible();
-    const chipTexts = await quickChips.allInnerTexts();
-    console.log(`[E2E-14] Flight quick chips: ${JSON.stringify(chipTexts)}`);
-    expect(chipTexts.some(t => t.includes('baggage') || t.includes('Layover') || t.includes('Baggage'))).toBe(true);
+    // No quick chips anymore: the panel just shows the latest chats
+    expect(await chatRoot.locator('.wayfinder-quick-chip').count()).toBe(0);
+    await expect(chatRoot.locator('#wayfinder-chat-messages')).toBeVisible();
 
     // Close chat
     const closeBtn = webPage.locator('#wayfinder-chat-close');
@@ -475,12 +470,9 @@ test.describe('Wayfinder AI Chrome Extension End-to-End Suite', () => {
     const chatRoot = webPage.locator('#wayfinder-chat-root');
     await expect(chatRoot).toBeVisible({ timeout: 5000 });
 
-    // Verify stay-specific quick prompt chips are rendered
-    const quickChips = chatRoot.locator('.wayfinder-quick-chip');
-    await expect(quickChips.first()).toBeVisible();
-    const chipTexts = await quickChips.allInnerTexts();
-    console.log(`[E2E-15] Stay quick chips: ${JSON.stringify(chipTexts)}`);
-    expect(chipTexts.some(t => t.includes('cleaning') || t.includes('safety') || t.includes('Cancellation'))).toBe(true);
+    // No quick chips anymore: the panel just shows the latest chats
+    expect(await chatRoot.locator('.wayfinder-quick-chip').count()).toBe(0);
+    await expect(chatRoot.locator('#wayfinder-chat-messages')).toBeVisible();
 
     // Close chat
     const closeBtn = webPage.locator('#wayfinder-chat-close');

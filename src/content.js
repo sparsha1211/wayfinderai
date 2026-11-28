@@ -1570,58 +1570,28 @@
         <div class="wayfinder-chat-context-banner" id="wayfinder-chat-context-banner" style="display:none;">
           <span class="wayfinder-chat-context-icon">📌</span>
           <span class="wayfinder-chat-context-text" id="wayfinder-chat-context-text"></span>
-          <button class="wayfinder-chat-clear-ctx" id="wayfinder-chat-clear-ctx" title="Clear Context">&times;</button>
         </div>
-
-        <div class="wayfinder-chat-quick-chips" id="wayfinder-chat-quick-chips"></div>
 
         <div class="wayfinder-chat-messages" id="wayfinder-chat-messages">
           <div class="wayfinder-chat-msg wayfinder-msg-ai">
             <div class="wayfinder-msg-bubble">
               👋 <strong>Hi! I'm your Wayfinder Page Copilot.</strong><br>
-              Ask me anything about this page, compare prices & alternative stores, or inspect specific elements. Press <kbd class="wayfinder-kbd">⌘I</kbd> anytime to open or close me.
+              Your latest chats for this page appear here. To start one, tap a purple marker or select text on the page. Press <kbd class="wayfinder-kbd">⌘I</kbd> anytime to open or close me.
             </div>
           </div>
         </div>
 
-        <div class="wayfinder-chat-input-wrapper">
-          <textarea id="wayfinder-chat-input" placeholder="Ask a question about this page... (Enter to send)" rows="1"></textarea>
-          <button id="wayfinder-chat-send-btn" title="Send message">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
-            </svg>
-          </button>
-        </div>
+        <div class="wayfinder-chat-footer-hint">Latest chats for this page — scroll up for earlier ones. To start a chat, use a marker or text selection on the page.</div>
       </div>
     `;
 
     document.body.appendChild(chatRoot);
 
     chatMessagesContainer = document.getElementById("wayfinder-chat-messages");
-    chatInput = document.getElementById("wayfinder-chat-input");
+    chatInput = null;
 
     document.getElementById("wayfinder-chat-close").addEventListener("click", () => {
       toggleChatbox(false);
-    });
-
-    document.getElementById("wayfinder-chat-clear-ctx").addEventListener("click", () => {
-      setChatContext("");
-    });
-
-    chatInput.addEventListener("input", () => {
-      chatInput.style.height = "auto";
-      chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + "px";
-    });
-
-    chatInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendChatMessage();
-      }
-    });
-
-    document.getElementById("wayfinder-chat-send-btn").addEventListener("click", () => {
-      sendChatMessage();
     });
 
     window.addEventListener("keydown", (e) => {
@@ -1630,8 +1600,6 @@
         toggleChatbox();
       }
     });
-
-    renderQuickPromptChips();
   }
 
   function toggleChatbox(forceState, contextText) {
@@ -1664,8 +1632,8 @@
         }
       }
 
-      renderQuickPromptChips();
-      setTimeout(() => chatInput && chatInput.focus(), 100);
+      // Always land on the latest chat when the panel opens.
+      requestAnimationFrame(() => { if (chatMessagesContainer) chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight; });
     } else {
       chatRoot.style.display = "none";
       chatRoot.classList.remove("wayfinder-chat-visible");
@@ -1684,79 +1652,6 @@
     } else {
       banner.style.display = "none";
     }
-  }
-
-  function renderQuickPromptChips() {
-    const chipsContainer = document.getElementById("wayfinder-chat-quick-chips");
-    if (!chipsContainer) return;
-
-    const entity = extractSemanticEntity();
-    let prompts = [];
-
-    if (entity?.category === "flight") {
-      prompts = [
-        "✈️ Hidden baggage & seat fees?",
-        "📉 Layover risks & flight traps",
-        "🔄 Cheaper alternative dates?",
-        "⭐ Airline reliability & reviews"
-      ];
-    } else if (entity?.category === "stay") {
-      prompts = [
-        "🏡 Hidden cleaning & service fees?",
-        "📍 Neighborhood safety & transit?",
-        "📅 Cancellation policy gotchas?",
-        "⭐ Host review warning signs"
-      ];
-    } else if (entity?.category === "shopping") {
-      prompts = [
-        "🔍 Cheaper elsewhere?",
-        "⭐ Review sentiment & flaws",
-        "⚖️ Alternative products",
-        "💵 Is this price a deal?"
-      ];
-    } else if (entity?.category === "docs") {
-      prompts = [
-        "⚠️ Breaking changes & versions",
-        "📦 Prerequisites & setup steps",
-        "💡 Explain code sample",
-        "🔍 Alternatives & trade-offs"
-      ];
-    } else {
-      prompts = [
-        "📋 Summarize page",
-        "🧭 What should I click next?",
-        "💡 Explain key terms & catches",
-        "⚡ Proactive recommendations"
-      ];
-    }
-
-    const render = (allPrompts) => {
-      chipsContainer.innerHTML = allPrompts.map(p => `
-        <button class="wayfinder-quick-chip">${escapeHtml(p)}</button>
-      `).join("");
-
-      chipsContainer.querySelectorAll(".wayfinder-quick-chip").forEach(chip => {
-        chip.addEventListener("click", () => {
-          sendChatMessage(chip.innerText);
-        });
-      });
-    };
-
-    render(prompts);
-
-    // Asynchronously fetch personalized, beneficial queries using remembered memory and search context
-    try {
-      chrome.runtime.sendMessage({
-        type: "GET_BENEFICIAL_QUERIES",
-        payload: { pageContext: extractPageContext() }
-      }, (res) => {
-        if (res && res.success && Array.isArray(res.queries) && res.queries.length > 0) {
-          const beneficialPrompts = res.queries.map(q => `🎯 ${q}`);
-          const merged = [...beneficialPrompts.slice(0, 2), ...prompts.slice(0, 3)];
-          render(merged);
-        }
-      });
-    } catch (e) {}
   }
 
   async function sendChatMessage(queryText) {
@@ -1798,6 +1693,7 @@
           { role: "user", content: query },
           { role: "assistant", content: res.answer }
         );
+        if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
       } else {
         appendChatMessage("ai", `⚠️ ${res?.error || "Sorry, I couldn't reach the AI model."}`);
       }
@@ -1827,6 +1723,13 @@
 
     msgDiv.innerHTML = bubbleContent;
     chatMessagesContainer.appendChild(msgDiv);
+    // Keep only the latest chats in view: earlier ones are trimmed, the
+    // rest remain reachable by scrolling within the retained window.
+    const MAX_VISIBLE_CHATS = 30;
+    const msgs = chatMessagesContainer.querySelectorAll(".wayfinder-chat-msg");
+    if (msgs.length > MAX_VISIBLE_CHATS) {
+      for (let i = 0; i < msgs.length - MAX_VISIBLE_CHATS; i++) msgs[i].remove();
+    }
     chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
   }
 

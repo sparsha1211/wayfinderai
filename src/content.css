@@ -1626,9 +1626,11 @@ html.wayfinder-dark .wayfinder-selection-popover, html.wayfinder-dark .wayfinder
 .wayfinder-chat-quick-chips { background: var(--wf-bg); border-bottom: 1px solid var(--wf-border); padding: 8px 12px; gap: 6px; }
 .wayfinder-quick-chip { height: 26px; padding: 0 10px; border-radius: 999px; background: var(--wf-bg); border: 1px solid var(--wf-border); color: var(--wf-brand-ink); font-size: 11px; font-weight: 500; display: inline-flex; align-items: center; }
 .wayfinder-quick-chip:hover { background: var(--wf-brand); border-color: var(--wf-brand); color: #fff; }
-.wayfinder-chat-messages { background: var(--wf-bg-2); padding: 14px; gap: 10px; }
-.wayfinder-msg-ai .wayfinder-msg-bubble { background: var(--wf-bg); color: var(--wf-text); border: 1px solid var(--wf-border); border-radius: 14px 14px 14px 4px; padding: 10px 12px; box-shadow: none; }
-.wayfinder-msg-user .wayfinder-msg-bubble { background: var(--wf-brand); border-radius: 14px 14px 4px 14px; padding: 9px 12px; box-shadow: none; }
+.wayfinder-chat-messages { background: var(--wf-bg-2); padding: 14px; gap: 10px; scroll-behavior: smooth; }
+.wayfinder-msg-ai .wayfinder-msg-bubble, .wayfinder-msg-user .wayfinder-msg-bubble { font-size: 13.5px; line-height: 1.55; }
+.wayfinder-msg-ai .wayfinder-msg-bubble { background: var(--wf-bg); color: var(--wf-text); border: 1px solid var(--wf-border); border-radius: 14px 14px 14px 4px; padding: 11px 13px; box-shadow: none; }
+.wayfinder-msg-user .wayfinder-msg-bubble { background: var(--wf-brand); border-radius: 14px 14px 4px 14px; padding: 10px 13px; box-shadow: none; }
+.wayfinder-chat-footer-hint { padding: 9px 14px; background: var(--wf-bg); border-top: 1px solid var(--wf-border); color: var(--wf-text-3); font-size: 10.5px; line-height: 1.45; text-align: center; }
 .wayfinder-chat-msg-footer { border-top-color: var(--wf-border); color: var(--wf-text-3); }
 .wayfinder-chat-input-wrapper { background: var(--wf-bg); border-top: 1px solid var(--wf-border); padding: 10px 12px; gap: 8px; align-items: center; }
 #wayfinder-chat-input { height: 36px; min-height: 36px; padding: 8px 11px; border: 1px solid var(--wf-border-strong); border-radius: 8px; background: var(--wf-bg); color: var(--wf-text); font-size: 12.5px; }
