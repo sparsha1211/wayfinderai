@@ -43,6 +43,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (themeToggleBtn) themeToggleBtn.addEventListener("click", () => { themePref = effectiveTheme() === "dark" ? "light" : "dark"; persistTheme(); });
   systemDark.addEventListener?.("change", () => { if (themePref === "system") applyTheme(); });
 
+  // Avatar jump in the popup tab, same as the in-page beacon.
+  const brandLogo = document.querySelector(".brand-logo");
+  if (brandLogo) {
+    brandLogo.addEventListener("pointerdown", () => {
+      brandLogo.classList.remove("jumping");
+      void brandLogo.offsetWidth;
+      brandLogo.classList.add("jumping");
+    });
+    brandLogo.addEventListener("animationend", () => brandLogo.classList.remove("jumping"));
+  }
+
   // Core UI elements
   const masterToggle = document.getElementById("masterToggle");
   const providerSelect = document.getElementById("providerSelect");

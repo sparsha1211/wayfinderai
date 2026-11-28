@@ -1069,6 +1069,14 @@
     overlayCard.addEventListener("mouseenter", openCard);
     overlayCard.addEventListener("mouseleave", scheduleClose);
 
+    // Touch/click makes the avatar hop, then the card toggles as before.
+    beacon.addEventListener("pointerdown", () => {
+      beacon.classList.remove("wayfinder-jumping");
+      void beacon.offsetWidth; // restart the animation on rapid taps
+      beacon.classList.add("wayfinder-jumping");
+    });
+    beacon.addEventListener("animationend", () => beacon.classList.remove("wayfinder-jumping"));
+
     beacon.addEventListener("click", (e) => {
       e.stopPropagation();
       isCardPinned = !isCardPinned;

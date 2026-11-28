@@ -841,4 +841,29 @@ test.describe('Wayfinder AI Chrome Extension End-to-End Suite', () => {
 
     await webPage.close();
   });
+
+  test('E2E-23: Touching the avatar makes it jump (page beacon and popup tab)', async () => {
+    const webPage = await context.newPage();
+    await webPage.goto(samplePagePath);
+
+    const beacon = webPage.locator('.wayfinder-signal-beacon');
+    await expect(beacon).toBeVisible({ timeout: 5000 });
+    await beacon.dispatchEvent('pointerdown');
+    await expect(beacon).toHaveClass(/wayfinder-jumping/);
+    // Animation actually moves it upwards mid-jump
+    const moved = await webPage.waitForFunction(() => {
+      const el = document.querySelector('.wayfinder-signal-beacon');
+      return el && new DOMMatrixReadOnly(getComputedStyle(el).transform).m42 < -3;
+    }, null, { timeout: 3000 }).catch(() => null);
+    expect(moved).toBeTruthy();
+
+    const popupPage = await context.newPage();
+    await popupPage.goto(`chrome-extension://${extensionId}/src/ui/popup.html`);
+    const logo = popupPage.locator('.brand-logo');
+    await logo.dispatchEvent('pointerdown');
+    await expect(logo).toHaveClass(/jumping/);
+    await popupPage.close();
+
+    await webPage.close();
+  });
 });
