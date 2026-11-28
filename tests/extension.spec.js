@@ -814,4 +814,39 @@ test.describe('Wayfinder AI Chrome Extension End-to-End Suite', () => {
 
     await popupPage.close();
   });
+
+  test('E2E-22: Master off switch removes in-page dots and they stay removed', async () => {
+    const webPage = await context.newPage();
+    await webPage.goto(samplePagePath);
+
+    // Dots appear on load
+    const markers = webPage.locator('.wayfinder-dom-marker');
+    await expect(markers.first()).toBeVisible({ timeout: 5000 });
+
+    // Turn the plugin off from the popup master switch (top of popup)
+    const popupPage = await context.newPage();
+    await popupPage.goto(`chrome-extension://${extensionId}/src/ui/popup.html`);
+    await popupPage.locator('.header label.switch').click(); // the visible switch (input itself is hidden)
+    await expect(popupPage.locator('#masterToggle')).not.toBeChecked();
+    await popupPage.close();
+
+    // Dots and beacon disappear…
+    await expect(markers).toHaveCount(0, { timeout: 5000 });
+    await expect(webPage.locator('#wayfinder-hud-root')).toBeHidden({ timeout: 5000 });
+
+    // …and stay gone past the post-hydration re-scan window (~2.8s) and longer
+    await webPage.waitForTimeout(4000);
+    await expect(markers).toHaveCount(0);
+    await expect(webPage.locator('#wayfinder-hud-root')).toBeHidden();
+
+    // Turning it back on restores the UI
+    const popup2 = await context.newPage();
+    await popup2.goto(`chrome-extension://${extensionId}/src/ui/popup.html`);
+    await popup2.locator('.header label.switch').click();
+    await expect(popup2.locator('#masterToggle')).toBeChecked();
+    await popup2.close();
+    await expect(markers.first()).toBeVisible({ timeout: 8000 });
+
+    await webPage.close();
+  });
 });

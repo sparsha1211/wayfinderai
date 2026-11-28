@@ -90,10 +90,34 @@
     try {
       const s = await chrome.storage.local.get("wayfinder_settings");
       if (["system", "light", "dark"].includes(s.wayfinder_settings?.theme)) _wfThemePref = s.wayfinder_settings.theme;
+      wfEnabled = s.wayfinder_settings?.enabled !== false;
     } catch (e) {}
     applyWayfinderTheme();
+    applyWayfinderEnabled();
   })();
   _wfSystemDark.addEventListener?.("change", () => { if (_wfThemePref === "system") applyWayfinderTheme(); });
+
+  // Master on/off state — the single gate every in-page UI path must respect.
+  // Without it, load-time timers and in-flight AI responses re-added markers
+  // after the popup's off switch had already cleared them.
+  let wfEnabled = true;
+  function applyWayfinderEnabled() {
+    const layer = document.getElementById("wayfinder-markers-layer");
+    if (!wfEnabled) {
+      clearDomMarkers();
+      if (layer) layer.style.display = "none";
+      if (beaconContainer) beaconContainer.style.display = "none";
+      if (chatRoot) chatRoot.style.display = "none";
+      isChatOpen = false;
+      if (selectionButton) selectionButton.classList.remove("visible");
+      if (selectionPopover) selectionPopover.classList.remove("visible");
+      document.documentElement.classList.add("wayfinder-disabled");
+    } else {
+      if (layer) layer.style.display = "";
+      if (beaconContainer) beaconContainer.style.display = "block";
+      document.documentElement.classList.remove("wayfinder-disabled");
+    }
+  }
 
   /**
    * Diagnostic Report Exporter
@@ -622,6 +646,7 @@
       layer = document.createElement("div");
       layer.id = "wayfinder-markers-layer";
       layer.className = "wayfinder-markers-layer";
+      if (!wfEnabled) layer.style.display = "none";
       (document.body || document.documentElement).appendChild(layer);
     }
     return layer;
@@ -783,6 +808,7 @@
   }
 
   function applyHeuristicDomMarkers() {
+    if (!wfEnabled) { clearDomMarkers(); return; }
     if (checkSensitivePageContext().isSensitive) {
       clearDomMarkers();
       return;
@@ -798,6 +824,7 @@
    */
   function renderDomMarkers(items) {
     clearDomMarkers();
+    if (!wfEnabled) return;
     if (checkSensitivePageContext().isSensitive) {
       return;
     }
@@ -1421,6 +1448,7 @@
     });
 
     document.addEventListener("mouseup", (e) => {
+      if (!wfEnabled) { selectionButton.classList.remove("visible"); return; }
       if (e.target.closest("#wayfinder-selection-btn") || e.target.closest("#wayfinder-selection-popover") || e.target.closest("#wayfinder-hud-root")) {
         return;
       }
@@ -1607,6 +1635,7 @@
   }
 
   function toggleChatbox(forceState, contextText) {
+    if (!wfEnabled && forceState !== false) { if (chatRoot) chatRoot.style.display = "none"; return; }
     if (!chatRoot) initChatboxCopilot();
 
     if (forceState !== undefined) {
@@ -1834,15 +1863,16 @@
     if (hasAnalyzedCurrentPage && !force) return;
 
     const { wayfinder_settings: settings = {} } = await chrome.storage.local.get("wayfinder_settings");
-    if (settings.enabled === false) {
-      if (beaconContainer) beaconContainer.style.display = "none";
-      clearDomMarkers();
+    wfEnabled = settings.enabled !== false;
+    if (!wfEnabled) {
+      applyWayfinderEnabled();
       return;
     } else {
       if (beaconContainer) beaconContainer.style.display = "block";
     }
 
     injectBeaconHUD();
+    applyWayfinderEnabled();
 
     if (settings.markerStyle) {
       currentMarkerStyle = settings.markerStyle;
@@ -1912,6 +1942,9 @@
       lastPageAssistanceData = response;
       isAnalyzing = false;
 
+      // The user may have switched the plugin off while this request was in flight.
+      if (!wfEnabled) { applyWayfinderEnabled(); return; }
+
       if (!response || !response.success) {
         renderErrorState(response?.error || "AI could not process this page.");
         return;
@@ -1935,9 +1968,11 @@
     if (area === "local" && changes.wayfinder_settings) {
       const newSettings = changes.wayfinder_settings.newValue || {};
       if (["system", "light", "dark"].includes(newSettings.theme)) { _wfThemePref = newSettings.theme; applyWayfinderTheme(); }
-      if (newSettings.enabled === false) {
-        if (beaconContainer) beaconContainer.style.display = "none";
-        clearDomMarkers();
+      wfEnabled = newSettings.enabled !== false;
+      applyWayfinderEnabled();
+      if (!wfEnabled) {
+        // Off means off: no beacon, no dots, no chat, no selection pill — and
+        // nothing below this branch may re-render them.
       } else {
         if (beaconContainer) beaconContainer.style.display = "block";
         if (newSettings.domMarkersEnabled === false) {
@@ -1975,6 +2010,7 @@
 
   // 1. Initial heuristic DOM scan at 400ms (Local DOM only, 0 network requests)
   setTimeout(() => {
+    if (!wfEnabled) return;
     if (!checkSensitivePageContext().isSensitive) {
       applyHeuristicDomMarkers();
     }
@@ -1987,6 +2023,7 @@
 
   // 3. Post-hydration resilience check at 2800ms
   setTimeout(() => {
+    if (!wfEnabled) return;
     if (checkSensitivePageContext().isSensitive) return;
     const activeMarkers = document.querySelectorAll(".wayfinder-dom-marker").length;
     if (activeMarkers < 2) {

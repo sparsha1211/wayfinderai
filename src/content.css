@@ -1662,3 +1662,11 @@ html.wayfinder-dark .wayfinder-privacy-shield-card { background: var(--wf-succes
 html.wayfinder-dark .wayfinder-shield-guarantees { background: var(--wf-bg); border-color: var(--wf-success-border); }
 html.wayfinder-dark .wayfinder-marker-dot { border-color: #fff; }
 
+/* Master off switch: nothing in-page may remain visible, whatever re-renders. */
+html.wayfinder-disabled #wayfinder-markers-layer,
+html.wayfinder-disabled #wayfinder-hud-root,
+html.wayfinder-disabled #wayfinder-chat-root,
+html.wayfinder-disabled .wayfinder-selection-btn,
+html.wayfinder-disabled .wayfinder-selection-popover,
+html.wayfinder-disabled .wayfinder-dom-marker { display: none !important; }
+
