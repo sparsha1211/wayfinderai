@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Playwright E2E tests for Wayfinder AI Chrome Extension",
   "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "start": "node server/index.js",
     "server": "node server/index.js",

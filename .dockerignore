@@ -1,0 +1,11 @@
+server/data/
+tests/
+test-results/
+playwright-report/
+node_modules/
+.git/
+.env
+.env.local
+server/.env
+*.log
+dist/

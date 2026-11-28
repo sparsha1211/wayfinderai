@@ -138,7 +138,7 @@ test.describe('Wayfinder AI Chrome Extension End-to-End Suite', () => {
 
     const overlayCard = webPage.locator('.wayfinder-overlay-card');
     await expect(overlayCard).toHaveClass(/wayfinder-card-open/);
-    await expect(overlayCard.locator('.wayfinder-card-title')).toHaveText('Wayfinder Navigator');
+    await expect(overlayCard.locator('.wayfinder-card-title')).toHaveText('Wayfinder');
 
     // Verify pin badge displays
     const pinBadge = webPage.locator('#wayfinder-pin-badge');
@@ -623,7 +623,9 @@ test.describe('Wayfinder AI Chrome Extension End-to-End Suite', () => {
     await expect(licenseGroup).toBeVisible();
 
     const licenseInput = popupPage.locator('#licenseKeyInput');
-    await licenseInput.fill('wf_live_test_pro_key_12345');
+    const { createLicense } = await import('../server/auth.js');
+    await licenseInput.fill(createLicense({ email: 'e2e-cloud@example.com', tier: 'pro', durationDays: 30 }).licenseKey);
+    await popupPage.locator('#endpointInput').fill('http://localhost:3000');
 
     const testBtn = popupPage.locator('#testConnectionBtn');
     await testBtn.click();

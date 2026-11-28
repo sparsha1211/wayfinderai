@@ -1,100 +1,60 @@
 /**
- * Wayfinder AI — Stripe Billing & Subscription Webhook Handler
- * Automates customer subscription lifecycle, license generation, and revocation.
+ * Wayfinder AI — Stripe Billing & Subscription Webhook Handler (hardened)
+ * - No fallback webhook secret: unset STRIPE_WEBHOOK_SECRET means webhooks
+ *   are rejected, never silently trusted.
+ * - Signatures include a 5-minute timestamp tolerance (replay protection)
+ *   and events are processed idempotently.
+ * - License keys are never logged or returned in webhook responses.
  */
-
 import crypto from "node:crypto";
-import { createLicense, findLicenseBySubscriptionId, revokeLicense } from "./auth.js";
+import { createLicense, findLicenseBySubscriptionId, revokeLicenseByHash, renewLicenseByHash } from "./auth.js";
+import { StripeEventStore } from "./store.js";
 
-const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "whsec_mock_wayfinder_test_secret";
+const TOLERANCE_SECONDS = 300;
 
-/**
- * Verify Stripe webhook signature (HMAC-SHA256)
- */
 export function verifyStripeSignature(rawBody, signatureHeader) {
-  if (!signatureHeader || !STRIPE_WEBHOOK_SECRET) {
-    return false;
-  }
-
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret || !signatureHeader) return false;
   try {
-    const parts = signatureHeader.split(",");
-    let timestamp = "";
-    let signature = "";
-
-    for (const part of parts) {
+    let timestamp = "", signature = "";
+    for (const part of signatureHeader.split(",")) {
       const [k, v] = part.trim().split("=");
       if (k === "t") timestamp = v;
-      if (k === "v1") signature = v;
+      if (k === "v1" && !signature) signature = v;
     }
-
     if (!timestamp || !signature) return false;
-
-    const signedPayload = `${timestamp}.${rawBody}`;
-    const expectedSignature = crypto
-      .createHmac("sha256", STRIPE_WEBHOOK_SECRET)
-      .update(signedPayload, "utf8")
-      .digest("hex");
-
-    return crypto.timingSafeEqual(Buffer.from(signature, "hex"), Buffer.from(expectedSignature, "hex"));
-  } catch (err) {
-    console.error("[Stripe Webhook] Signature verification failed:", err);
-    return false;
-  }
+    const age = Math.abs(Date.now() / 1000 - Number(timestamp));
+    if (!Number.isFinite(age) || age > TOLERANCE_SECONDS) return false;
+    const expected = crypto.createHmac("sha256", secret).update(`${timestamp}.${rawBody}`, "utf8").digest("hex");
+    const a = Buffer.from(signature, "hex"), b = Buffer.from(expected, "hex");
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch { return false; }
 }
 
-/**
- * Handle incoming Stripe Event
- */
 export async function handleStripeEvent(event) {
   const type = event?.type;
-  const data = event?.data?.object;
-
-  console.log(`[Wayfinder Billing] Processing Stripe event: ${type}`);
+  const data = event?.data?.object || {};
+  const eventId = event?.id || `evt_${crypto.createHash("sha256").update(JSON.stringify(event || {})).digest("hex").slice(0, 24)}`;
+  if (StripeEventStore.seen(eventId)) return { status: "duplicate_ignored" };
+  StripeEventStore.mark(eventId);
 
   switch (type) {
-    // 1. Initial purchase complete -> Generate Pro License Key
     case "checkout.session.completed": {
       const email = data.customer_details?.email || data.customer_email;
-      const customerId = data.customer;
-      const subscriptionId = data.subscription;
-
-      const license = createLicense({
-        email,
-        tier: "pro",
-        durationDays: 32, // Monthly + 2-day buffer
-        stripeCustomerId: customerId,
-        stripeSubscriptionId: subscriptionId
-      });
-
-      console.log(`[Wayfinder Billing] Created Pro License Key for ${email}: ${license.licenseKey}`);
-      return { status: "created", licenseKey: license.licenseKey, email };
+      createLicense({ email, tier: "pro", durationDays: 32, stripeCustomerId: data.customer, stripeSubscriptionId: data.subscription });
+      console.log(`[Wayfinder Billing] Pro license created for ${email ? email.replace(/(^.).*(@.*$)/, "$1***$2") : "unknown"} (key not logged)`);
+      return { status: "created" };
     }
-
-    // 2. Monthly recurring renewal payment succeeded
     case "invoice.payment_succeeded": {
-      const subscriptionId = data.subscription;
-      const license = findLicenseBySubscriptionId(subscriptionId);
-      if (license) {
-        license.active = true;
-        license.expiresAt = Date.now() + (32 * 24 * 60 * 60 * 1000); // Extended another 32 days
-        console.log(`[Wayfinder Billing] Renewed license ${license.licenseKey} for subscription ${subscriptionId}`);
-        return { status: "renewed", licenseKey: license.licenseKey };
-      }
+      const license = findLicenseBySubscriptionId(data.subscription);
+      if (license && renewLicenseByHash(license.keyHash, 32)) return { status: "renewed" };
       return { status: "ignored_no_license_found" };
     }
-
-    // 3. Subscription cancellation or past due
     case "customer.subscription.deleted": {
-      const subscriptionId = data.id;
-      const license = findLicenseBySubscriptionId(subscriptionId);
-      if (license) {
-        revokeLicense(license.licenseKey, "Stripe subscription cancelled");
-        console.log(`[Wayfinder Billing] Revoked license ${license.licenseKey} due to cancellation.`);
-        return { status: "revoked", licenseKey: license.licenseKey };
-      }
+      const license = findLicenseBySubscriptionId(data.id);
+      if (license && revokeLicenseByHash(license.keyHash, "Stripe subscription cancelled")) return { status: "revoked" };
       return { status: "ignored_no_license_found" };
     }
-
     default:
       return { status: "unhandled_event", type };
   }

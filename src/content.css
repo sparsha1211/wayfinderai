@@ -1306,14 +1306,6 @@
   transform: translateY(-1px) scale(1.04);
   box-shadow: 0 4px 10px rgba(79, 70, 229, 0.35);
 }
-  flex-shrink: 0;
-  transition: background 0.15s, transform 0.15s;
-}
-
-#wayfinder-chat-send-btn:hover {
-  background: #4338ca;
-  transform: scale(1.05);
-}
 
 /* In-Page Toast Notifications */
 .wayfinder-inpage-toast {
@@ -1445,6 +1437,228 @@
   border-color: #059669;
   transform: translateY(-1px);
 }
-  background: #ecfdf5;
-  border-color: #059669;
+
+/* =========================================================================
+   DARK THEME — html.wayfinder-dark is set by content.js from the same
+   wayfinder_settings.theme pref as the popup (system resolves locally).
+   Neutral charcoal surfaces; indigo stays as accent only.
+   ========================================================================= */
+html.wayfinder-dark #wayfinder-hud-root, html.wayfinder-dark #wayfinder-chat-root { color: #e2e8f0; }
+html.wayfinder-dark .wayfinder-overlay-card,
+html.wayfinder-dark .wayfinder-selection-popover,
+html.wayfinder-dark .wayfinder-chat-panel {
+  background: #12151d; border-color: #262c3d; color: #e2e8f0;
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65), 0 1px 3px rgba(0, 0, 0, 0.5);
 }
+html.wayfinder-dark .wayfinder-card-header, html.wayfinder-dark .wayfinder-sel-header {
+  background: #12151d; border-bottom-color: #232938;
+}
+html.wayfinder-dark .wayfinder-card-title, html.wayfinder-dark .wayfinder-summary-text,
+html.wayfinder-dark .wayfinder-recs-list li, html.wayfinder-dark .wayfinder-intel-list li,
+html.wayfinder-dark .wayfinder-sel-content strong { color: #e2e8f0; }
+html.wayfinder-dark .wayfinder-icon-btn { color: #94a3b8; }
+html.wayfinder-dark .wayfinder-icon-btn:hover { background: #1d2230; color: #f1f5f9; }
+html.wayfinder-dark .wayfinder-icon-btn.active-pin, html.wayfinder-dark .wayfinder-style-toggle-btn {
+  background: #1e1b4b; color: #a5b4fc; border-color: #3730a3;
+}
+html.wayfinder-dark .wayfinder-summary-box, html.wayfinder-dark .wayfinder-intel-list li,
+html.wayfinder-dark .wayfinder-peeked-link-item, html.wayfinder-dark .wayfinder-chat-messages {
+  background: #171b26; border-color: #262c3d;
+}
+html.wayfinder-dark .wayfinder-product-banner { background: #1e1b4b; border-color: #3730a3; }
+html.wayfinder-dark .wayfinder-product-banner.wayfinder-entity-flight { background: #0c2536; border-color: #164e63; }
+html.wayfinder-dark .wayfinder-product-banner.wayfinder-entity-stay { background: #0a2a20; border-color: #065f46; }
+html.wayfinder-dark .wayfinder-product-banner.wayfinder-entity-docs { background: #2a1f08; border-color: #92400e; }
+html.wayfinder-dark .wayfinder-product-name { color: #f1f5f9; }
+html.wayfinder-dark .wayfinder-product-dates, html.wayfinder-dark .wayfinder-product-location { background: rgba(255,255,255,0.08); color: #cbd5e1; }
+html.wayfinder-dark .wayfinder-intent-box { background: #1e1b4b; border-color: #3730a3; }
+html.wayfinder-dark .wayfinder-intent-text { color: #e0e7ff; }
+html.wayfinder-dark .wayfinder-action-chip { background: #171b26; border-color: #333b52; }
+html.wayfinder-dark .wayfinder-action-chip:hover { background: #1d2230; border-color: #818cf8; }
+html.wayfinder-dark .wayfinder-action-name { color: #f1f5f9; }
+html.wayfinder-dark .wayfinder-action-desc, html.wayfinder-dark .wayfinder-error-msg,
+html.wayfinder-dark .wayfinder-footer-provider, html.wayfinder-dark .wayfinder-peeked-desc { color: #94a3b8; }
+html.wayfinder-dark .wayfinder-ecom-cta-btn, html.wayfinder-dark .wayfinder-sel-chat-btn {
+  background: #1e1b4b; color: #a5b4fc; border-color: #3730a3;
+}
+html.wayfinder-dark .wayfinder-chat-context-banner { background: #1e1b4b; color: #c7d2fe; border-bottom-color: #3730a3; }
+html.wayfinder-dark .wayfinder-chat-quick-chips { background: #12151d; border-bottom-color: #232938; }
+html.wayfinder-dark .wayfinder-quick-chip { background: #171b26; border-color: #333b52; color: #a5b4fc; }
+html.wayfinder-dark .wayfinder-quick-chip:hover { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+html.wayfinder-dark .wayfinder-msg-ai .wayfinder-msg-bubble {
+  background: #1d2230; color: #f1f5f9; border-color: #333b52; box-shadow: none;
+}
+html.wayfinder-dark .wayfinder-chat-msg-footer { border-top-color: #262c3d; }
+html.wayfinder-dark .wayfinder-chat-input-wrapper { background: #12151d; border-top-color: #232938; }
+html.wayfinder-dark #wayfinder-chat-input { background: #0f1219; border-color: #333b52; color: #f1f5f9; }
+html.wayfinder-dark #wayfinder-chat-input::placeholder { color: #64748b; }
+html.wayfinder-dark .wayfinder-sel-close:hover { color: #f1f5f9; background: #1d2230; }
+html.wayfinder-dark .wayfinder-card-body::-webkit-scrollbar-thumb,
+html.wayfinder-dark .wayfinder-chat-messages::-webkit-scrollbar-thumb,
+html.wayfinder-dark .wayfinder-sel-body::-webkit-scrollbar-thumb { background: #333b52; }
+html.wayfinder-dark .wayfinder-spinner { border-color: #262c3d; border-top-color: #818cf8; }
+html.wayfinder-dark .wayfinder-privacy-shield-card { background: #0a2a20; border-color: #065f46; }
+html.wayfinder-dark .wayfinder-shield-title { color: #6ee7b7; }
+html.wayfinder-dark .wayfinder-shield-subtitle, html.wayfinder-dark .shield-guarantee-item { color: #a7f3d0; }
+html.wayfinder-dark .wayfinder-shield-desc { color: #d1fae5; }
+html.wayfinder-dark .wayfinder-shield-guarantees { background: #12151d; border-color: #065f46; }
+html.wayfinder-dark .wayfinder-shield-force-btn { background: #12151d; color: #6ee7b7; border-color: #059669; }
+html.wayfinder-dark .wayfinder-prompt-details { background: #0f1219; }
+html.wayfinder-dark .wayfinder-beacon-badge { border-color: #12151d; }
+
+/* Focus + motion hygiene (both themes) */
+#wayfinder-hud-root :focus-visible, #wayfinder-chat-root :focus-visible,
+.wayfinder-selection-btn:focus-visible, .wayfinder-selection-popover :focus-visible {
+  outline: 2px solid #818cf8; outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wayfinder-beacon-glow, .wayfinder-marker-dot, .wayfinder-chat-panel { animation: none !important; }
+  .wayfinder-overlay-card, .wayfinder-signal-beacon, .wayfinder-chat-panel { transition-duration: 0.01ms !important; }
+}
+
+/* =========================================================================
+   DESIGN SYSTEM v2 — same tokens/scale as the popup (src/ui/popup.css).
+   Every in-page control is one size: icon buttons 28px · icons 16px ·
+   buttons 32px · text input 36px · cards radius 12/14px. This block is
+   last on purpose: it normalises the legacy rules above.
+   ========================================================================= */
+#wayfinder-hud-root, #wayfinder-chat-root, .wayfinder-selection-popover, .wayfinder-selection-btn, .wayfinder-dom-marker {
+  --wf-brand: #7c3aed; --wf-brand-strong: #6d28d9; --wf-brand-ink: #4c1d95; --wf-brand-soft: #ede9fe; --wf-brand-softer: #f5f2ff;
+  --wf-bg: #ffffff; --wf-bg-2: #f5f3f9; --wf-bg-3: #ece8f4; --wf-border: #e5dff0; --wf-border-strong: #cfc6e0;
+  --wf-text: #1d1929; --wf-text-2: #554e66; --wf-text-3: #857d99;
+  --wf-success: #0b7a55; --wf-success-bg: #e8f6f0; --wf-success-border: #b9e4d2;
+  --wf-danger: #c22727; --wf-danger-bg: #fdeeee;
+  --wf-code: #17131f; --wf-header: #1d1929;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+}
+html.wayfinder-dark #wayfinder-hud-root, html.wayfinder-dark #wayfinder-chat-root,
+html.wayfinder-dark .wayfinder-selection-popover, html.wayfinder-dark .wayfinder-selection-btn, html.wayfinder-dark .wayfinder-dom-marker {
+  --wf-brand: #8b5cf6; --wf-brand-strong: #a78bfa; --wf-brand-ink: #c4b5fd; --wf-brand-soft: #2b2148; --wf-brand-softer: #211a38;
+  --wf-bg: #181423; --wf-bg-2: #1f1a2e; --wf-bg-3: #2a233d; --wf-border: #2d2644; --wf-border-strong: #453a63;
+  --wf-text: #f4f1fa; --wf-text-2: #c9c1de; --wf-text-3: #9a8fb5;
+  --wf-success: #3ecf9a; --wf-success-bg: #0d2b21; --wf-success-border: #17573f;
+  --wf-danger: #f08a8a; --wf-danger-bg: #33161a; --wf-code: #0b0912; --wf-header: #12101c;
+}
+
+/* Beacon */
+.wayfinder-signal-beacon { width: 44px; height: 44px; background: var(--wf-brand); box-shadow: 0 6px 20px -6px rgba(109,40,217,.55); }
+.wayfinder-signal-beacon:hover { box-shadow: 0 10px 24px -6px rgba(109,40,217,.6); }
+.wayfinder-beacon-badge { width: 16px; height: 16px; font-size: 10px; border-color: var(--wf-bg); }
+
+/* Guidance card + selection popover: one card style */
+.wayfinder-overlay-card, .wayfinder-selection-popover {
+  width: 400px; max-width: calc(100vw - 32px); background: var(--wf-bg); border: 1px solid var(--wf-border); border-radius: 14px; color: var(--wf-text);
+  box-shadow: 0 20px 44px -14px rgba(29,25,41,.3);
+}
+.wayfinder-card-header, .wayfinder-sel-header { height: 48px; padding: 0 8px 0 14px; background: var(--wf-bg); border-bottom: 1px solid var(--wf-border); }
+.wayfinder-card-brand { flex-shrink: 0; }
+.wayfinder-card-title { font-size: 12.5px; font-weight: 700; color: var(--wf-text); white-space: nowrap; }
+.wayfinder-card-controls { gap: 3px; flex-shrink: 0; }
+#wayfinder-hud-root .wayfinder-icon-btn { width: 26px; height: 26px; }
+#wayfinder-hud-root .wayfinder-style-toggle-btn, #wayfinder-hud-root .wayfinder-header-chat-btn { padding: 0 8px; font-size: 10.5px; }
+#wayfinder-hud-root .wayfinder-kbd { display: none; }
+#wayfinder-hud-root #wayfinder-open-chat-btn { width: 28px; padding: 0; justify-content: center; }
+.wayfinder-logo-dot { background: var(--wf-brand); box-shadow: none; }
+.wayfinder-pin-badge { background: var(--wf-brand-soft); color: var(--wf-brand-ink); border-radius: 999px; padding: 2px 7px; }
+.wayfinder-card-body, .wayfinder-sel-body { padding: 14px; }
+.wayfinder-icon-btn, .wayfinder-sel-close, .wayfinder-chat-ctrl {
+  width: 28px; height: 28px; padding: 0; border-radius: 7px; color: var(--wf-text-3); font-size: 16px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.wayfinder-icon-btn:hover, .wayfinder-sel-close:hover { background: var(--wf-bg-3); color: var(--wf-text); }
+.wayfinder-icon-btn svg, .wayfinder-chat-ctrl svg { width: 16px; height: 16px; }
+.wayfinder-style-toggle-btn, .wayfinder-header-chat-btn {
+  height: 28px; padding: 0 10px; border-radius: 7px; font-size: 11px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.wayfinder-style-toggle-btn { background: var(--wf-brand-soft); color: var(--wf-brand-ink); border: 1px solid transparent; }
+.wayfinder-style-toggle-btn:hover { background: var(--wf-bg-3); color: var(--wf-brand-ink); }
+.wayfinder-header-chat-btn { background: var(--wf-brand); color: #fff; border: 0; box-shadow: none; }
+.wayfinder-header-chat-btn:hover { background: var(--wf-brand-strong); transform: none; }
+.wayfinder-kbd { background: rgba(255,255,255,.22); font-size: 9.5px; padding: 1px 5px; border-radius: 4px; }
+.wayfinder-icon-btn.active-pin { background: var(--wf-brand-soft); color: var(--wf-brand-ink); }
+
+/* Card content boxes: same padding/radius/border everywhere */
+.wayfinder-summary-box, .wayfinder-intent-box, .wayfinder-product-banner, .wayfinder-intel-list li,
+.wayfinder-peeked-link-item, .wayfinder-action-chip, .wayfinder-privacy-shield-card {
+  border-radius: 10px; padding: 11px 12px; border: 1px solid var(--wf-border);
+}
+.wayfinder-summary-box, .wayfinder-intel-list li, .wayfinder-peeked-link-item { background: var(--wf-bg-2); }
+.wayfinder-summary-text, .wayfinder-recs-list li, .wayfinder-intel-list li { color: var(--wf-text); font-size: 12.5px; }
+.wayfinder-section-title { color: var(--wf-text-3); font-size: 10.5px; letter-spacing: .07em; }
+.wayfinder-intent-box, .wayfinder-product-banner { background: var(--wf-brand-softer); border-color: var(--wf-brand-soft); }
+.wayfinder-intent-text, .wayfinder-product-name { color: var(--wf-text); }
+.wayfinder-meta-tag, .wayfinder-intent-subtag, .wayfinder-product-badge { background: var(--wf-brand); color: #fff; border: 0; border-radius: 999px; padding: 2px 8px; }
+.wayfinder-action-chip { background: var(--wf-bg); min-height: 44px; justify-content: center; }
+.wayfinder-action-chip:hover { background: var(--wf-bg-2); border-color: var(--wf-brand); transform: none; }
+.wayfinder-action-name { color: var(--wf-text); font-size: 12px; }
+.wayfinder-action-desc { color: var(--wf-text-3); }
+.wayfinder-ecom-cta-btn, .wayfinder-sel-chat-btn, .wayfinder-marker-chat-btn, .wayfinder-shield-force-btn, .wayfinder-copy-logs-btn {
+  height: 32px; padding: 0 12px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+}
+.wayfinder-ecom-cta-btn, .wayfinder-sel-chat-btn { background: var(--wf-brand-softer); color: var(--wf-brand-ink); border: 1px solid var(--wf-brand-soft); }
+.wayfinder-ecom-cta-btn:hover, .wayfinder-sel-chat-btn:hover { background: var(--wf-brand-soft); border-color: var(--wf-brand-soft); }
+.wayfinder-footer-provider { border-top-color: var(--wf-border); color: var(--wf-text-3); }
+.wayfinder-spinner { border-color: var(--wf-border); border-top-color: var(--wf-brand); }
+.wayfinder-error-title { color: var(--wf-danger); }
+
+/* Markers: dot 14px, callout "text box" is a fixed 28px pill */
+.wayfinder-marker-dot { width: 14px; height: 14px; background: var(--wf-brand); border: 2px solid #fff; box-shadow: 0 2px 8px rgba(109,40,217,.5); }
+.wayfinder-callout-box {
+  height: 28px; padding: 0 6px 0 10px; gap: 7px; border-radius: 999px; max-width: 320px;
+  background: rgba(29,25,41,.94); border: 1px solid rgba(255,255,255,.14); font-size: 11px; font-weight: 500; box-shadow: 0 8px 20px -6px rgba(29,25,41,.45);
+}
+.wayfinder-callout-icon { display: inline-flex; color: #c4b5fd; }
+.wayfinder-callout-chat-btn { height: 20px; padding: 0 8px; border-radius: 999px; font-size: 10px; }
+.wayfinder-marker-popover { background: rgba(29,25,41,.96); border-radius: 12px; padding: 10px 12px; }
+.wayfinder-marker-chat-btn { background: var(--wf-brand); width: 100%; }
+.wayfinder-marker-chat-btn:hover { background: var(--wf-brand-strong); }
+
+/* Chat panel */
+.wayfinder-chat-panel { width: 380px; background: var(--wf-bg); border: 1px solid var(--wf-border); border-radius: 16px; color: var(--wf-text); box-shadow: 0 24px 52px -16px rgba(29,25,41,.35); }
+.wayfinder-chat-header { min-height: 52px; padding: 10px 8px 10px 14px; background: var(--wf-header); }
+.wayfinder-chat-title { font-size: 13px; }
+.wayfinder-chat-subtitle { color: #b7acd4; font-size: 10.5px; }
+.wayfinder-chat-ctrl { background: rgba(255,255,255,.1); color: #fff; border: 0; border-radius: 7px; }
+.wayfinder-chat-ctrl:hover { background: rgba(255,255,255,.2); transform: none; }
+.wayfinder-chat-context-banner { background: var(--wf-brand-softer); color: var(--wf-brand-ink); border-bottom: 1px solid var(--wf-brand-soft); padding: 7px 12px; font-size: 11px; }
+.wayfinder-chat-quick-chips { background: var(--wf-bg); border-bottom: 1px solid var(--wf-border); padding: 8px 12px; gap: 6px; }
+.wayfinder-quick-chip { height: 26px; padding: 0 10px; border-radius: 999px; background: var(--wf-bg); border: 1px solid var(--wf-border); color: var(--wf-brand-ink); font-size: 11px; font-weight: 500; display: inline-flex; align-items: center; }
+.wayfinder-quick-chip:hover { background: var(--wf-brand); border-color: var(--wf-brand); color: #fff; }
+.wayfinder-chat-messages { background: var(--wf-bg-2); padding: 14px; gap: 10px; }
+.wayfinder-msg-ai .wayfinder-msg-bubble { background: var(--wf-bg); color: var(--wf-text); border: 1px solid var(--wf-border); border-radius: 14px 14px 14px 4px; padding: 10px 12px; box-shadow: none; }
+.wayfinder-msg-user .wayfinder-msg-bubble { background: var(--wf-brand); border-radius: 14px 14px 4px 14px; padding: 9px 12px; box-shadow: none; }
+.wayfinder-chat-msg-footer { border-top-color: var(--wf-border); color: var(--wf-text-3); }
+.wayfinder-chat-input-wrapper { background: var(--wf-bg); border-top: 1px solid var(--wf-border); padding: 10px 12px; gap: 8px; align-items: center; }
+#wayfinder-chat-input { height: 36px; min-height: 36px; padding: 8px 11px; border: 1px solid var(--wf-border-strong); border-radius: 8px; background: var(--wf-bg); color: var(--wf-text); font-size: 12.5px; }
+#wayfinder-chat-input:focus { border-color: var(--wf-brand); box-shadow: 0 0 0 3px var(--wf-brand-soft); }
+#wayfinder-chat-send-btn { width: 36px; height: 36px; border-radius: 8px; background: var(--wf-brand); box-shadow: none; }
+#wayfinder-chat-send-btn:hover { background: var(--wf-brand-strong); transform: none; box-shadow: none; }
+.wayfinder-dot { background: var(--wf-brand); }
+
+/* Selection + shield + toast */
+.wayfinder-selection-btn { height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(29,25,41,.94); font-size: 11.5px; }
+.wayfinder-sel-title { color: var(--wf-brand-ink); }
+.wayfinder-privacy-shield-card { background: var(--wf-success-bg); border-color: var(--wf-success-border); }
+.wayfinder-shield-title { color: var(--wf-success); }
+.wayfinder-shield-subtitle, .shield-guarantee-item { color: var(--wf-success); }
+.wayfinder-shield-desc { color: var(--wf-text); }
+.wayfinder-shield-guarantees { background: var(--wf-bg); border-color: var(--wf-success-border); border-radius: 10px; }
+.wayfinder-shield-force-btn { background: var(--wf-bg); color: var(--wf-success); border: 1px solid var(--wf-success-border); width: 100%; }
+.wayfinder-inpage-toast { background: #1d1929; border-radius: 8px; }
+
+/* Dark overrides for v2 tokens (replaces the scattered dark rules above) */
+html.wayfinder-dark .wayfinder-overlay-card, html.wayfinder-dark .wayfinder-selection-popover, html.wayfinder-dark .wayfinder-chat-panel {
+  background: var(--wf-bg); border-color: var(--wf-border); color: var(--wf-text); box-shadow: 0 24px 52px -16px rgba(0,0,0,.7);
+}
+html.wayfinder-dark .wayfinder-card-header, html.wayfinder-dark .wayfinder-sel-header { background: var(--wf-bg); border-bottom-color: var(--wf-border); }
+html.wayfinder-dark .wayfinder-summary-box, html.wayfinder-dark .wayfinder-intel-list li,
+html.wayfinder-dark .wayfinder-peeked-link-item, html.wayfinder-dark .wayfinder-chat-messages { background: var(--wf-bg-2); border-color: var(--wf-border); }
+html.wayfinder-dark .wayfinder-msg-ai .wayfinder-msg-bubble { background: var(--wf-bg-3); border-color: var(--wf-border); color: var(--wf-text); }
+html.wayfinder-dark .wayfinder-intent-box, html.wayfinder-dark .wayfinder-product-banner { background: var(--wf-brand-softer); border-color: var(--wf-brand-soft); }
+html.wayfinder-dark #wayfinder-chat-input { background: var(--wf-bg); border-color: var(--wf-border-strong); color: var(--wf-text); }
+html.wayfinder-dark .wayfinder-privacy-shield-card { background: var(--wf-success-bg); border-color: var(--wf-success-border); }
+html.wayfinder-dark .wayfinder-shield-guarantees { background: var(--wf-bg); border-color: var(--wf-success-border); }
+html.wayfinder-dark .wayfinder-marker-dot { border-color: #fff; }
+

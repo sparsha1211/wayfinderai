@@ -35,6 +35,13 @@ function resolveServerApiKey() {
 const SERVER_OPENAI_KEY = resolveServerApiKey();
 const DEFAULT_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 const OPENAI_ENDPOINT = "https://api.openai.com/v1/chat/completions";
+/** Clients may not pick arbitrary (expensive) models: allowlist only. */
+export const ALLOWED_MODELS = (process.env.WAYFINDER_ALLOWED_MODELS || "gpt-4o-mini")
+  .split(",").map(s => s.trim()).filter(Boolean);
+export function normalizeModel(requested) {
+  return ALLOWED_MODELS.includes(requested) ? requested : DEFAULT_MODEL;
+}
+const UPSTREAM_TIMEOUT_MS = Number(process.env.UPSTREAM_TIMEOUT_MS || 20000);
 
 /**
  * Execute AI Page Assistance Request via Server-Side OpenAI Gateway
@@ -65,7 +72,7 @@ export async function executeGuidanceProxy({
   }
 
   const payload = {
-    model: model || DEFAULT_MODEL,
+    model: normalizeModel(model),
     messages: [
       { role: "system", content: finalSystemPrompt },
       { role: "user", content: finalUserPrompt }
@@ -85,7 +92,8 @@ export async function executeGuidanceProxy({
       "Content-Type": "application/json",
       "Authorization": `Bearer ${apiKey}`
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
   });
 
   const durationMs = Date.now() - startTime;
@@ -155,7 +163,7 @@ export async function executeChatProxy({
   }
 
   const payload = {
-    model: model || DEFAULT_MODEL,
+    model: normalizeModel(model),
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt }
@@ -170,7 +178,8 @@ export async function executeChatProxy({
       "Content-Type": "application/json",
       "Authorization": `Bearer ${apiKey}`
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
   });
 
   if (!response.ok) {

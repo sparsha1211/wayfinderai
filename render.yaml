@@ -11,9 +11,20 @@ services:
         value: production
       - key: PORT
         value: 3000
+      - key: TRUST_PROXY
+        value: "1"
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL
         value: gpt-4o-mini
+      - key: WAYFINDER_ALLOWED_MODELS
+        value: gpt-4o-mini
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: LICENSE_ENCRYPTION_KEY
+        sync: false
+      - key: WAYFINDER_DB_PATH
+        value: /data/wayfinder.db
+    # Attach a persistent disk mounted at /data or licenses/quotas are lost on redeploy.

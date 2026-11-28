@@ -12,13 +12,13 @@ import { MemoryManager, MEMORY_TYPES } from "./memory/index.js";
 const DEFAULT_SETTINGS = {
   enabled: true,
   activeProvider: "ollama",
-  licenseKey: "wf_live_test_pro_key_12345", // Wayfinder Cloud subscription license key
+  licenseKey: "", // Set only by trial provisioning or a user-purchased key
   apiKeys: {
     openai: "",
     claude: "",
     openrouter: "",
     meta: "",
-    wayfinder_cloud: "wf_live_test_pro_key_12345"
+    wayfinder_cloud: ""
   },
   customEndpoints: {
     ollama: "http://localhost:11434/api/chat",
@@ -32,6 +32,8 @@ const DEFAULT_SETTINGS = {
     meta: "llama-3.1-8b-instant",
     ollama: "llama3.2:latest"
   },
+  theme: "system",             // Appearance: system | light | dark
+  markerStyle: "dot",
   domMarkersEnabled: true,     // In-page DOM purple markers
   learnPatterns: true,         // User navigation habit learning
   memoryEnabled: true,         // Master opt-in toggle for personal & project memory layer
@@ -91,8 +93,23 @@ async function getOrCreateDeviceId() {
   return newDeviceId;
 }
 
+/** Publicly-shipped demo keys from older builds must never be used again. */
+const BLOCKED_LICENSE_KEYS = new Set(["wf_live_test_pro_key_12345", "wf_trial_test_key_67890"]);
+async function scrubBlockedLicenseKeys() {
+  try {
+    const { wayfinder_settings: s } = await chrome.storage.local.get("wayfinder_settings");
+    if (!s) return;
+    let changed = false;
+    if (BLOCKED_LICENSE_KEYS.has(s.licenseKey)) { s.licenseKey = ""; changed = true; }
+    if (s.apiKeys && BLOCKED_LICENSE_KEYS.has(s.apiKeys.wayfinder_cloud)) { s.apiKeys.wayfinder_cloud = ""; changed = true; }
+    if (changed) await chrome.storage.local.set({ wayfinder_settings: s });
+  } catch (e) {}
+}
+chrome.runtime.onStartup.addListener(scrubBlockedLicenseKeys);
+
 // Initialize default settings & metrics on install
 chrome.runtime.onInstalled.addListener(async () => {
+  await scrubBlockedLicenseKeys();
   const deviceId = await getOrCreateDeviceId();
   const current = await chrome.storage.local.get(["wayfinder_settings", "wayfinder_metrics", "wayfinder_debug_logs"]);
   if (!current.wayfinder_settings) {
@@ -113,13 +130,19 @@ chrome.runtime.onInstalled.addListener(async () => {
         if (trialData.success && trialData.licenseKey) {
           initialSettings.licenseKey = trialData.licenseKey;
           initialSettings.apiKeys.wayfinder_cloud = trialData.licenseKey;
-          console.log("[Wayfinder AI] Trial registered for device:", deviceId, trialData.licenseKey);
+          console.log("[Wayfinder AI] Trial registered for device (key stored, not logged)");
         }
       }
     } catch (e) {
       console.warn("[Wayfinder AI] Offline or could not auto-provision trial key, using default:", e);
     }
-    await chrome.storage.local.set({ wayfinder_settings: initialSettings });
+    // Re-read before writing: the user may have changed settings (e.g. theme) while the trial fetch was in flight.
+    const latest = (await chrome.storage.local.get("wayfinder_settings")).wayfinder_settings || {};
+    await chrome.storage.local.set({ wayfinder_settings: {
+      ...initialSettings, ...latest,
+      licenseKey: latest.licenseKey || initialSettings.licenseKey,
+      apiKeys: { ...(initialSettings.apiKeys || {}), ...(latest.apiKeys || {}) }
+    } });
   }
   if (!current.wayfinder_metrics) {
     await chrome.storage.local.set({ wayfinder_metrics: DEFAULT_METRICS });

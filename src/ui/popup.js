@@ -6,6 +6,43 @@
 import { PROVIDERS } from "../services/aiProviders.js";
 
 document.addEventListener("DOMContentLoaded", async () => {
+  // Theme: pref is system|light|dark, stored in wayfinder_settings.theme + localStorage mirror for pre-paint.
+  const themeToggleBtn = document.getElementById("themeToggleBtn");
+  const segBtns = document.querySelectorAll("[data-theme-pref]");
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+  let themePref = "system";
+  const effectiveTheme = () => (themePref === "dark" || (themePref === "system" && systemDark.matches) ? "dark" : "light");
+  const applyTheme = () => {
+    const eff = effectiveTheme();
+    document.documentElement.dataset.theme = eff;
+    document.documentElement.dataset.themePref = themePref;
+    try { localStorage.setItem("wayfinder-theme", themePref); } catch (e) {}
+    segBtns.forEach((b) => {
+      const on = b.dataset.themePref === themePref;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    if (themeToggleBtn) {
+      themeToggleBtn.setAttribute("aria-label", eff === "dark" ? "Switch to light mode" : "Switch to dark mode");
+      themeToggleBtn.title = eff === "dark" ? "Switch to light mode" : "Switch to dark mode";
+    }
+  };
+  const persistTheme = async () => {
+    applyTheme();
+    try {
+      const curr = await chrome.storage.local.get("wayfinder_settings");
+      await chrome.storage.local.set({ wayfinder_settings: { ...(curr.wayfinder_settings || {}), theme: themePref } });
+    } catch (e) {}
+  };
+  try {
+    const saved = await chrome.storage.local.get("wayfinder_settings");
+    if (["system", "light", "dark"].includes(saved.wayfinder_settings?.theme)) themePref = saved.wayfinder_settings.theme;
+  } catch (e) {}
+  applyTheme();
+  segBtns.forEach((b) => b.addEventListener("click", () => { themePref = b.dataset.themePref; persistTheme(); }));
+  if (themeToggleBtn) themeToggleBtn.addEventListener("click", () => { themePref = effectiveTheme() === "dark" ? "light" : "dark"; persistTheme(); });
+  systemDark.addEventListener?.("change", () => { if (themePref === "system") applyTheme(); });
+
   // Core UI elements
   const masterToggle = document.getElementById("masterToggle");
   const providerSelect = document.getElementById("providerSelect");
@@ -88,10 +125,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   toggleKeyVisibility.addEventListener("click", () => {
     if (apiKeyInput.type === "password") {
       apiKeyInput.type = "text";
-      toggleKeyVisibility.textContent = "🙈";
+      toggleKeyVisibility.textContent = "Hide";
+      toggleKeyVisibility.setAttribute("aria-label", "Hide API key");
     } else {
       apiKeyInput.type = "password";
-      toggleKeyVisibility.textContent = "👁️";
+      toggleKeyVisibility.textContent = "Show";
+      toggleKeyVisibility.setAttribute("aria-label", "Show API key");
     }
   });
 
@@ -145,28 +184,28 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (memoryEnabledToggle) {
     memoryEnabledToggle.addEventListener("change", (e) => {
       syncMemoryToggles(e.target.checked, autoRememberSettingsToggle?.checked ?? true);
-      showToast(e.target.checked ? "🧠 Memory Layer Enabled" : "🧠 Memory Layer Paused");
+      showToast(e.target.checked ? "Memory layer enabled" : "Memory layer paused");
     });
   }
 
   if (memoryTabMasterToggle) {
     memoryTabMasterToggle.addEventListener("change", (e) => {
       syncMemoryToggles(e.target.checked, autoRememberActivityToggle?.checked ?? true);
-      showToast(e.target.checked ? "🧠 Memory Layer Enabled" : "🧠 Memory Layer Paused");
+      showToast(e.target.checked ? "Memory layer enabled" : "Memory layer paused");
     });
   }
 
   if (autoRememberSettingsToggle) {
     autoRememberSettingsToggle.addEventListener("change", (e) => {
       syncMemoryToggles(memoryEnabledToggle?.checked ?? true, e.target.checked);
-      showToast(e.target.checked ? "⚡ Auto-Remember Searches Active" : "⚡ Auto-Remember Searches Paused");
+      showToast(e.target.checked ? "Auto-remember searches on" : "Auto-remember searches paused");
     });
   }
 
   if (autoRememberActivityToggle) {
     autoRememberActivityToggle.addEventListener("change", (e) => {
       syncMemoryToggles(memoryTabMasterToggle?.checked ?? true, e.target.checked);
-      showToast(e.target.checked ? "⚡ Auto-Remember Searches Active" : "⚡ Auto-Remember Searches Paused");
+      showToast(e.target.checked ? "Auto-remember searches on" : "Auto-remember searches paused");
     });
   }
 
@@ -205,7 +244,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const isDev = e.target.checked;
     devTabBtn.style.display = isDev ? "block" : "none";
     if (isDev) {
-      showToast("🛠️ Developer Debug Mode Enabled! Debug tab unlocked.");
+      showToast("Developer debug mode on — Debug tab unlocked.");
     }
   });
 
@@ -217,7 +256,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const endpoint = endpointInput.value.trim();
 
     testConnectionStatus.className = "test-conn-status status-loading";
-    testConnectionStatus.textContent = "⏳ Testing...";
+    testConnectionStatus.textContent = "Testing…";
     testConnectionBtn.disabled = true;
 
     chrome.runtime.sendMessage({
@@ -470,19 +509,11 @@ document.addEventListener("DOMContentLoaded", async () => {
           body: JSON.stringify({ email: email.trim() })
         });
         const data = await res.json();
-        if (data.success && data.licenseKey) {
-          licenseKeyInput.value = data.licenseKey;
-          if (licenseTierBadge) {
-            licenseTierBadge.textContent = "Pro Active";
-            licenseTierBadge.style.background = "#dcfce7";
-            licenseTierBadge.style.color = "#15803d";
-          }
-          const curr = await chrome.storage.local.get("wayfinder_settings");
-          const newSettings = curr.wayfinder_settings || {};
-          newSettings.licenseKey = data.licenseKey;
-          newSettings.activeProvider = "wayfinder_cloud";
-          await chrome.storage.local.set({ wayfinder_settings: newSettings });
-          showToast(`🎉 Subscription found! Pro key ${data.licenseKey.slice(0, 11)}... activated.`);
+        if (data.success) {
+          // Lookup is status-only by design: the gateway never returns a full
+          // key for an email address, so there is nothing to auto-fill here.
+          if (licenseTierBadge) licenseTierBadge.textContent = `${data.tier === "pro" ? "Pro" : data.tier} (${data.keyHint || "key on file"})`;
+          showToast(`Subscription found (${data.keyHint || "masked key"}). Paste the key from your Stripe confirmation, or contact support to recover it.`);
         } else {
           alert(`No active subscription found for "${email}". Please verify the email used at checkout.`);
         }
@@ -567,7 +598,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             <div class="breakdown-item">
               <div>
                 <strong>${escapeHtml(PROVIDERS[prov]?.name || prov)}</strong>
-                <small style="display:block; color:#64748b; font-size:10.5px;">${tokens.toLocaleString()} tokens • ${provCost}</small>
+                <small class="breakdown-sub">${tokens.toLocaleString()} tokens • ${provCost}</small>
               </div>
               <span class="breakdown-badge">${calls} calls</span>
             </div>
@@ -608,8 +639,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
               ${log.error ? `
                 <div>
-                  <div class="debug-label" style="color: #ef4444;">Error Message:</div>
-                  <pre class="debug-code-block" style="color: #fca5a5;">${escapeHtml(log.error)}</pre>
+                  <div class="debug-label debug-label-error">Error Message:</div>
+                  <pre class="debug-code-block debug-code-error">${escapeHtml(log.error)}</pre>
                 </div>
               ` : ""}
 
@@ -793,7 +824,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       chrome.runtime.sendMessage({ type: "EXPORT_MEMORY_MARKDOWN" }, (res) => {
         if (res && res.markdown) {
           navigator.clipboard.writeText(res.markdown).then(() => {
-            showToast("📋 Copied Claude/ChatGPT Markdown context to clipboard!");
+            showToast("Copied Claude/ChatGPT markdown context to clipboard.");
           });
         }
       });
@@ -882,8 +913,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (filtered.length === 0) {
         memoryCardsContainer.innerHTML = `
-          <div style="text-align: center; padding: 24px 10px; color: #94a3b8; font-size: 11.5px;">
-            No memories found in this partition.<br>Click <strong>➕ Add Memory</strong> or <strong>📥 Import</strong> to create one.
+          <div class="empty-pad">
+            No memories in this view yet.<br>Use <strong>Add memory</strong> or <strong>Import</strong> to create one.
           </div>
         `;
         return;
@@ -897,10 +928,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       };
 
       const badgeNameMap = {
-        long_term: "🧠 Core",
-        project: "📂 Project",
-        knowledge: "🌐 Knowledge",
-        working_context: "⚡ Session"
+        long_term: "Core",
+        project: "Project",
+        knowledge: "Knowledge",
+        working_context: "Session"
       };
 
       memoryCardsContainer.innerHTML = filtered.map(m => {
@@ -913,16 +944,16 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="memory-card" data-id="${m.id}">
             <div class="memory-card-header">
               <div>
-                <span class="memory-badge ${badgeClass}" style="margin-right: 4px;">${badgeName}</span>
-                <span style="font-size: 10px; color: #6366f1; font-weight: 600;">[${escapeHtml(m.project || 'Global')}]</span>
-                <div class="memory-card-title" style="margin-top: 3px;">${escapeHtml(m.title)}</div>
+                <span class="memory-badge ${badgeClass}">${badgeName}</span>
+                <span class="mem-project">${escapeHtml(m.project || 'Global')}</span>
+                <div class="memory-card-title">${escapeHtml(m.title)}</div>
               </div>
-              <button type="button" class="delete-mem-btn" data-id="${m.id}" title="Delete Memory">🗑️</button>
+              <button type="button" class="delete-mem-btn" data-id="${m.id}" title="Delete memory" aria-label="Delete memory">×</button>
             </div>
             <div class="memory-card-body">${escapeHtml(m.content)}</div>
             <div class="memory-card-footer">
               <div class="memory-tags-cloud">${tags}</div>
-              <span style="color: #f59e0b; font-size: 11px;">${stars}</span>
+              <span class="mem-stars" aria-label="Importance">${stars}</span>
             </div>
           </div>
         `;

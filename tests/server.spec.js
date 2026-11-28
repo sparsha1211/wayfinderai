@@ -1,13 +1,35 @@
 import { test, expect } from '@playwright/test';
-import { startServer, stopServer } from '../server/index.js';
-import { resetQuota } from '../server/rateLimiter.js';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { sanitizeSensitiveText, isProhibitedPath } from '../server/security.js';
 
-let serverInstance;
+// Secure defaults for the test gateway: isolated DB, signed webhooks only,
+// keys encrypted at rest, functional (not rate-limit) behaviour under test.
+process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_secret_for_wayfinder_tests';
+process.env.LICENSE_ENCRYPTION_KEY = 'test-encryption-key-for-wayfinder-tests';
+process.env.WAYFINDER_DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wf-test-')), 'test.db');
+process.env.GLOBAL_RATE_PER_MIN = '100000';
+process.env.AI_RATE_PER_MIN = '100000';
+
+let serverInstance, startServer, stopServer, resetQuota, createLicense, findLicenseBySubscriptionId, decryptLicenseKey;
+let proKey;
 const TEST_PORT = 3105;
 const BASE_URL = `http://localhost:${TEST_PORT}`;
 
+function signStripe(rawBody, secret = process.env.STRIPE_WEBHOOK_SECRET) {
+  const t = Math.floor(Date.now() / 1000);
+  const v1 = crypto.createHmac('sha256', secret).update(`${t}.${rawBody}`, 'utf8').digest('hex');
+  return `t=${t},v1=${v1}`;
+}
+
 test.beforeAll(async () => {
+  ({ startServer, stopServer } = await import('../server/index.js'));
+  ({ resetQuota } = await import('../server/rateLimiter.js'));
+  ({ createLicense, findLicenseBySubscriptionId } = await import('../server/auth.js'));
+  ({ decryptLicenseKey } = await import('../server/store.js'));
+  proKey = createLicense({ email: 'pro-tester@example.com', tier: 'pro', durationDays: 30 }).licenseKey;
   serverInstance = await startServer(TEST_PORT);
 });
 
@@ -35,11 +57,11 @@ test.describe('Wayfinder AI Subscription Server Gateway Tests', () => {
   });
 
   test('SRV-2: POST /api/v1/auth/verify validates Pro and Trial keys', async () => {
-    // 1. Valid Pro Key
+    // 1. Valid Pro Key (minted fresh for this run — no seeded keys exist)
     const proRes = await fetch(`${BASE_URL}/api/v1/auth/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ licenseKey: 'wf_live_test_pro_key_12345' })
+      body: JSON.stringify({ licenseKey: proKey })
     });
     expect(proRes.status).toBe(200);
     const proData = await proRes.json();
@@ -56,6 +78,14 @@ test.describe('Wayfinder AI Subscription Server Gateway Tests', () => {
     expect(badRes.status).toBe(401);
     const badData = await badRes.json();
     expect(badData.success).toBe(false);
+
+    // 3. The formerly public demo key must never authenticate again
+    const seedRes = await fetch(`${BASE_URL}/api/v1/auth/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ licenseKey: 'wf_live_test_pro_key_12345' })
+    });
+    expect(seedRes.status).toBe(401);
   });
 
   test('SRV-3: POST /api/v1/auth/trial generates 7-day trial license', async () => {
@@ -73,7 +103,7 @@ test.describe('Wayfinder AI Subscription Server Gateway Tests', () => {
   });
 
   test('SRV-4: POST /api/v1/ai/guidance proxies inference and decrements quota', async () => {
-    const key = 'wf_live_test_pro_key_12345';
+    const key = proKey;
     resetQuota(key);
 
     const res = await fetch(`${BASE_URL}/api/v1/ai/guidance`, {
@@ -102,7 +132,7 @@ test.describe('Wayfinder AI Subscription Server Gateway Tests', () => {
     const trialRes = await fetch(`${BASE_URL}/api/v1/auth/trial`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'quota_tester@example.com' })
+      body: JSON.stringify({ email: `quota_${Date.now()}@example.com`, deviceId: `quota_device_${Date.now()}` })
     });
     const trial = await trialRes.json();
     const trialKey = trial.licenseKey;
@@ -144,6 +174,7 @@ test.describe('Wayfinder AI Subscription Server Gateway Tests', () => {
 
   test('SRV-6: POST /api/v1/webhooks/stripe provisions license on checkout.session.completed', async () => {
     const mockStripeEvent = {
+      id: `evt_test_${Date.now()}`,
       type: 'checkout.session.completed',
       data: {
         object: {
@@ -155,24 +186,45 @@ test.describe('Wayfinder AI Subscription Server Gateway Tests', () => {
         }
       }
     };
+    const rawBody = JSON.stringify(mockStripeEvent);
+
+    // Unsigned webhooks are always rejected now
+    const unsignedRes = await fetch(`${BASE_URL}/api/v1/webhooks/stripe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: rawBody
+    });
+    expect(unsignedRes.status).toBe(400);
 
     const res = await fetch(`${BASE_URL}/api/v1/webhooks/stripe`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(mockStripeEvent)
+      headers: { 'Content-Type': 'application/json', 'stripe-signature': signStripe(rawBody) },
+      body: rawBody
     });
 
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.received).toBe(true);
     expect(data.status).toBe('created');
-    expect(data.licenseKey.startsWith('wf_live_')).toBe(true);
+    expect(data.licenseKey).toBeUndefined(); // keys are never returned by webhooks
 
-    // Verify newly generated license is immediately valid
+    // Replay of the same event is idempotent — no second license
+    const replayRes = await fetch(`${BASE_URL}/api/v1/webhooks/stripe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'stripe-signature': signStripe(rawBody) },
+      body: rawBody
+    });
+    const replayData = await replayRes.json();
+    expect(replayData.status).toBe('duplicate_ignored');
+
+    // Verify newly generated license is immediately valid (key recovered from encrypted store)
+    const record = findLicenseBySubscriptionId('sub_test_sub_456');
+    const createdKey = decryptLicenseKey(record.keyCipher);
+    expect(createdKey.startsWith('wf_live_')).toBe(true);
     const verifyRes = await fetch(`${BASE_URL}/api/v1/auth/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ licenseKey: data.licenseKey })
+      body: JSON.stringify({ licenseKey: createdKey })
     });
     expect(verifyRes.status).toBe(200);
     const verifyData = await verifyRes.json();
@@ -180,7 +232,7 @@ test.describe('Wayfinder AI Subscription Server Gateway Tests', () => {
     expect(verifyData.tier).toBe('pro');
   });
 
-  test('SRV-7: POST /api/v1/auth/lookup finds active license by customer email', async () => {
+  test('SRV-7: POST /api/v1/auth/lookup returns subscription status by email, never a key', async () => {
     // Lookup the paying customer created in SRV-6
     const res = await fetch(`${BASE_URL}/api/v1/auth/lookup`, {
       method: 'POST',
@@ -190,7 +242,8 @@ test.describe('Wayfinder AI Subscription Server Gateway Tests', () => {
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.success).toBe(true);
-    expect(data.licenseKey.startsWith('wf_live_')).toBe(true);
+    expect(data.licenseKey).toBeUndefined();
+    expect(data.keyHint).toContain('wf_live_');
     expect(data.tier).toBe('pro');
 
     // Lookup non-existent customer
@@ -202,14 +255,15 @@ test.describe('Wayfinder AI Subscription Server Gateway Tests', () => {
     expect(failRes.status).toBe(404);
   });
 
-  test('SRV-8: GET /checkout/success renders branded HTML page with license key', async () => {
+  test('SRV-8: GET /checkout/success renders branded HTML page without leaking the full key', async () => {
     const res = await fetch(`${BASE_URL}/checkout/success?email=payingcustomer@example.com`);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
+    expect(res.headers.get('cache-control')).toContain('no-store');
     const html = await res.text();
     expect(html).toContain('Wayfinder Pro Active');
-    expect(html).toContain('wf_live_');
-    expect(html).toContain('Copy License Key');
+    expect(html).toContain('wf_live_…'); // masked hint only
+    expect(html).not.toMatch(/wf_live_[0-9a-f]{16,}/); // never a usable key
   });
 
   test('SRV-9: Anti-abuse guardrail prevents duplicate trial tokens on plugin reinstall with same deviceId', async () => {

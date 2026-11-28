@@ -21,6 +21,8 @@ dist/
 .env.local
 server/.env
 server/data/licenses.json
+server/data/*.db
+server/data/*.db-*
 *.pem
 *.local.json
 tests/test.config.local.json
